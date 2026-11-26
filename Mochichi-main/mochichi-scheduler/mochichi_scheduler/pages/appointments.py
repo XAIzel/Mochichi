@@ -1,5 +1,6 @@
 import reflex as rx
 from mochichi_scheduler.components.sidebar import sidebar
+from mochichi_scheduler.state import BaseState
 
 
 def _status_badge(status: str) -> rx.Component:
@@ -27,18 +28,12 @@ def _status_badge(status: str) -> rx.Component:
     )
 
 
-def _booking_row(
-    professor: str,
-    datetime_str: str,
-    status: str,
-    location: str,
-    reason: str,
-) -> rx.Component:
+def _booking_row(appt: dict[str, str]) -> rx.Component:
     """Single row matching the Figma 'Your upcoming bookings' layout."""
     return rx.hstack(
-        rx.text(professor, font_size="13px", color="#1F2937", width="140px"),
-        rx.text(datetime_str, font_size="13px", color="#374151", width="150px"),
-        rx.box(_status_badge(status), width="120px"),
+        rx.text(appt["professor"], font_size="13px", color="#1F2937", width="140px"),
+        rx.text(appt["datetime_display"], font_size="13px", color="#374151", width="150px"),
+        rx.box(_status_badge(appt["status"]), width="120px"),
         rx.button(
             "Cancel",
             size="1",
@@ -48,10 +43,10 @@ def _booking_row(
             padding_x="14px",
             cursor="pointer",
             _hover={"bg": "#FECACA"},
-            # Will be wired to State.cancel_appointment in Phase 2, Micro-Slice 4
+            on_click=lambda: BaseState.student_cancel_appointment(appt["appointment_id"]),
         ),
-        rx.text(location, font_size="13px", color="#374151", width="120px", text_align="center"),
-        rx.text(reason, font_size="13px", color="#1F2937", flex="1"),
+        rx.text(appt["location"], font_size="13px", color="#374151", width="120px", text_align="center"),
+        rx.text(appt["visit_reason"], font_size="13px", color="#1F2937", flex="1"),
         width="100%",
         align="center",
         justify="between",
@@ -60,6 +55,7 @@ def _booking_row(
     )
 
 
+@rx.page(route="/appointments", on_load=BaseState.load_student_dashboard)
 def appointments_page() -> rx.Component:
     """Student 'Upcoming bookings' view matching the finalized Figma UI."""
     return rx.hstack(
@@ -99,10 +95,8 @@ def appointments_page() -> rx.Component:
                             color="#111827",
                             margin_bottom="16px",
                         ),
-                        # Placeholder rows matching Figma until Phase 2 Supabase binding
-                        _booking_row("Prof. Kumari", "Oct 7 - 7:00 am", "Requested", "Faculty room", "Draft review"),
-                        _booking_row("Prof. Kumari", "Oct 8 - 12:00 pm", "Confirmed", "Faculty room", "Schedule discussion"),
-                        _booking_row("Prof. Kumari", "Oct 9 - 9:00 am", "Confirmed", "Faculty room", "Schedule discussion"),
+                        # Dynamic rows mapped from Supabase data
+                        rx.foreach(BaseState.student_appointments, _booking_row),
                         width="100%",
                         spacing="0",
                     ),

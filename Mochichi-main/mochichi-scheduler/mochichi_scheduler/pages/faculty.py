@@ -6,7 +6,7 @@ from mochichi_scheduler.components.sidebar import sidebar
 def _live_status_pill(prof: dict[str, str]) -> rx.Component:
     """Renders the 5-color FR-03 live presence pill matching the Student Faculty Figma UI."""
     pill_bg = rx.match(
-        prof["color"],
+        prof["status_color"],
         ("green", "#22C55E"),
         ("yellow", "#D9E021"),
         ("orange", "#F97316"),
@@ -17,7 +17,7 @@ def _live_status_pill(prof: dict[str, str]) -> rx.Component:
 
     label_text = rx.cond(
         prof["status"] == "Available",
-        "Available slots: " + prof["available_slots"],
+        "Available slots: " + prof["open_slots_count"],
         prof["status"],
     )
 
@@ -125,7 +125,7 @@ def faculty_card(prof: dict[str, str]) -> rx.Component:
     )
 
 
-@rx.page(route="/faculty")
+@rx.page(route="/faculty", on_load=BaseState.load_student_faculty_directory)
 def faculty_page() -> rx.Component:
     """Student Faculty Directory view matching the finalized Figma UI."""
     return rx.hstack(

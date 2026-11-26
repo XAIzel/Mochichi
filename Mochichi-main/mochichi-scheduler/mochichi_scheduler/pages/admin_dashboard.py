@@ -6,7 +6,7 @@ from mochichi_scheduler.components.admin_table import admin_user_table
 
 @rx.page(route="/admin-dashboard", on_load=BaseState.load_admin_directory)
 def admin_dashboard_view() -> rx.Component:
-    """Admin 'User Directory Management' screen using Member 1's component."""
+    """Admin 'User Directory Management' screen."""
     return rx.hstack(
         sidebar(active_page="User Directory"),
         rx.vstack(
@@ -15,7 +15,7 @@ def admin_dashboard_view() -> rx.Component:
                 rx.hstack(
                     rx.box(
                         rx.text("M", color="white", font_weight="bold", font_size="13px"),
-                        background_color="#B93829",
+                        background_color="#C03928", # Matched to your app's red branding
                         width="24px",
                         height="24px",
                         border_radius="6px",
@@ -27,7 +27,7 @@ def admin_dashboard_view() -> rx.Component:
                         "Mochichi Scheduler",
                         font_weight="600",
                         font_size="14px",
-                        color="#1F2937",
+                        color="#111827",
                     ),
                     spacing="2",
                     align="center",
@@ -36,9 +36,10 @@ def admin_dashboard_view() -> rx.Component:
                 padding_x="24px",
                 padding_y="14px",
                 background_color="white",
-                border_bottom="1px solid #EDE8DE",
+                border_bottom="1px solid #E5E7EB",
             ),
-            # Centered User Directory Card using Member 1's UI Component
+            
+            # Centered User Directory Card
             rx.center(
                 admin_user_table(
                     users=BaseState.admin_directory_users,

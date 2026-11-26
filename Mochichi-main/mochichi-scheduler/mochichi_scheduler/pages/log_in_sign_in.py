@@ -67,15 +67,24 @@ class State(BaseState):
                 self.user_id = response.user.id
                 self.user_email = self.email
 
-                # 2. Fetch identity from Supabase 'users' table
+                # 2. Fetch identity and active status from Supabase 'users' table
                 user_record = (
                     supabase.table("users")
-                    .select("role, full_name, department")
+                    .select("role, full_name, department, is_active")
                     .eq("user_id", response.user.id)
                     .execute()
                 )
 
                 if user_record.data:
+                    # BLOCK LOGINS FOR DEACTIVATED USERS
+                    is_active = user_record.data[0].get("is_active", True)
+                    if not is_active:
+                        self.auth_error = "Your account has been deactivated. Please contact an administrator."
+                        self.is_logged_in = False
+                        supabase.auth.sign_out() # Immediately sign them out of the session
+                        return
+
+                    # Proceed to load user details if active
                     self.user_role = user_record.data[0].get("role", "student")
                     self.user_name = user_record.data[0].get("full_name", self.email)
                     self.user_department = user_record.data[0].get("department", "Not Assigned")
@@ -116,18 +125,24 @@ class State(BaseState):
             return
 
         try:
-            # 1. Create the account in Supabase Auth
+            # 1. Create the account in Supabase Auth and pass role/name metadata
             response = supabase.auth.sign_up(
                 {
                     "email": self.email,
                     "password": self.password,
+                    "options": {
+                        "data": {
+                            "full_name": self.full_name,
+                            "role": self.role,
+                        }
+                    },
                 }
             )
             
             if response.user:
-                # 2. Insert the new user into the public.users directory table
+                # 2. Safely ensure public.users has the correct info
                 try:
-                    supabase.table("users").insert({
+                    supabase.table("users").upsert({
                         "user_id": response.user.id,
                         "email": self.email,
                         "full_name": self.full_name,
